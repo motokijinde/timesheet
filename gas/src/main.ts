@@ -1,6 +1,6 @@
 /**
  * 勤務報告ポチるだけ - GAS（Web アプリ）
- * 画面からの POST を受けて、ログイン・読み書きをする。書き込みはロックを取って 1 つずつ。
+ * 画面からの POST を受けて、ログイン・読み書きをする。シートを作ることがあるので、読み書きともロックを取って 1 つずつ。
  */
 import type { Request, Response, ResponseMap } from '../../src/data/protocol';
 import { login, logout, Unauthorized, verifySession } from './auth';
@@ -28,7 +28,8 @@ const handle = (req: Request): Result => {
       withLock(() => logout(req.session));
       return { ok: true };
     case 'load':
-      return { ok: true, days: readDays(), settings: readSettings() };
+      // 初回はここでスプレッドシートを作るので、読み込みもロックを取る（同時に 2 つ作られないように）
+      return { ok: true, ...withLock(() => ({ days: readDays(), settings: readSettings() })) };
     case 'save':
       withLock(() => {
         writeDays(req.days);
@@ -36,7 +37,7 @@ const handle = (req: Request): Result => {
       });
       return { ok: true };
     case 'getTemplate':
-      return { ok: true, base64: readTemplate(req.kind) };
+      return { ok: true, base64: withLock(() => readTemplate(req.kind)) };
     case 'putTemplate':
       withLock(() => writeTemplate(req.kind, req.base64));
       return { ok: true };

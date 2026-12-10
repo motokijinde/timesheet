@@ -1,7 +1,7 @@
 /**
  * 保存先。
  * - 勤務の記録と設定: スプレッドシート（初回に自動で作る）
- * - Excel のテンプレート: Google ドライブのファイル（初回に自動で作る）
+ * - Excel のテンプレート: 同じスプレッドシートの template-〜 シート
  * スプレッドシートを人が直接いじることはないので、1 日 1 行で中身は JSON にしている。
  */
 import type { TemplateKind } from '../../src/data/protocol';
@@ -51,17 +51,27 @@ export const writeSettings = (settings: Settings): void => {
   sheet('settings').getRange('A1').setValue(JSON.stringify(settings));
 };
 
-const templateProp = (kind: TemplateKind) => `TEMPLATE_${kind.toUpperCase()}`;
+/**
+ * テンプレートは base64 にして、シートの A 列に区切って入れる（1 セル 5 万文字までなので）。
+ * 頭に "b" を付けて、"=" や "+" で始まる文字列が数式として読まれないようにしている。
+ */
+const CHUNK = 40000;
+const templateSheet = (kind: TemplateKind) => {
+  const ss = spreadsheet();
+  const name = `template-${kind}`;
+  return ss.getSheetByName(name) ?? ss.insertSheet(name);
+};
 
 export const readTemplate = (kind: TemplateKind): string | null => {
-  const id = props().getProperty(templateProp(kind));
-  return id ? Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) : null;
+  const s = templateSheet(kind);
+  if (s.getLastRow() === 0) return null;
+  return (s.getRange(1, 1, s.getLastRow(), 1).getValues() as [string][]).map(([v]) => String(v).slice(1)).join('');
 };
 
 export const writeTemplate = (kind: TemplateKind, base64: string): void => {
-  const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'application/vnd.ms-excel', `template-${kind}.xls`);
-  const old = props().getProperty(templateProp(kind));
-  const file = DriveApp.createFile(blob);
-  props().setProperty(templateProp(kind), file.getId());
-  if (old) DriveApp.getFileById(old).setTrashed(true);
+  const rows: [string][] = [];
+  for (let i = 0; i < base64.length; i += CHUNK) rows.push(['b' + base64.slice(i, i + CHUNK)]);
+  const s = templateSheet(kind);
+  s.clearContents();
+  s.getRange(1, 1, rows.length, 1).setValues(rows);
 };
