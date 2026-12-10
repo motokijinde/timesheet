@@ -1,0 +1,10 @@
+node_modules/
+dist/
+gas/dist/
+.clasp.json
+.clasprc.json
+# 個人情報を含む Excel（テスト用の手元ファイル）
+fixtures/
+*.xls
+.DS_Store
+SETUP.md
