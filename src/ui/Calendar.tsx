@@ -57,8 +57,8 @@ function Entries({ day }: { day: Day }) {
       {off?.kind === 'special' && <div className="entry entry-off">{off.name || '特別休暇'}</div>}
       {off?.kind === 'compensatory' && <div className="entry entry-sub">代休</div>}
       {day.place && <div className="entry entry-place">{day.place}</div>}
-      {day.start !== undefined && <div className="entry entry-start">▶ {formatMinutes(day.start)}</div>}
-      {day.end !== undefined && <div className="entry entry-end">■ {formatMinutes(day.end)}</div>}
+      {day.start !== undefined && <div className="entry entry-start"><span className="ico">{'▶\uFE0E'}</span>{formatMinutes(day.start)}</div>}
+      {day.end !== undefined && <div className="entry entry-end"><span className="ico">{'■\uFE0E'}</span>{formatMinutes(day.end)}</div>}
     </>
   );
 }

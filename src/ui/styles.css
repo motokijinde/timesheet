@@ -86,7 +86,7 @@ button:disabled { opacity: 0.5; }
   display: flex; flex-direction: column;
   aspect-ratio: 1 / 1.4;
   min-width: 0;
-  padding: 2px;
+  padding: 2px 1px;
   border: 1px solid #f8f8f8;
   border-radius: 10px;
   background: #fff;
@@ -109,6 +109,9 @@ button:disabled { opacity: 0.5; }
   font-size: 8px; font-weight: bold; text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* iPhone の狭い枠でも「18:00」が切れないように、印は小さく・数字は等幅で詰める */
+.entry .ico { font-size: 6px; margin-right: 1px; vertical-align: 1px; }
+.entry-start, .entry-end { font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
 .entry-place { color: #333; font-weight: normal; }
 .entry-start { background: var(--start); color: var(--start-text); }
 .entry-end { background: var(--end); color: var(--end-text); }
