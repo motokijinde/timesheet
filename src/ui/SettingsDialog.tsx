@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { isoDate } from '../domain/date';
-import { paidLeaveRemaining } from '../domain/leave';
+import { fiscalYear, paidLeaveRemaining } from '../domain/leave';
 import { store } from '../data/store';
 import type { TemplateKind } from '../data/protocol';
 import { useAppState } from './App';
@@ -8,7 +8,7 @@ import { Dialog } from './Dialog';
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { settings, days } = useAppState();
-  const year = String(new Date().getFullYear());
+  const year = String(fiscalYear(isoDate(new Date())));
   const [name, setName] = useState(settings.name);
   const [baseDate, setBaseDate] = useState(settings.paidLeave?.baseDate ?? `${year}-04-01`);
   const [paidDays, setPaidDays] = useState(settings.paidLeave ? String(settings.paidLeave.days) : '');
@@ -61,7 +61,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
       <div className="section">休暇届</div>
       <div className="form-item">
-        <label className="lbl" htmlFor="nextNo">{year}年の次の番号</label>
+        <label className="lbl" htmlFor="nextNo">{year}年度の次の番号</label>
         <input id="nextNo" type="number" inputMode="numeric" min={1} value={nextNo} onChange={(e) => setNextNo(e.target.value)} />
       </div>
 

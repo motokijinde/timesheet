@@ -3,10 +3,13 @@
  * - 休暇届を出すのは有給のときだけ（特別休暇・代休は出さない）
  * - 平日が続く全日の有給は 1 枚にまとめる。土日・祝日をはさんだら別の届
  * - 半休はその日だけで 1 枚
- * - 番号は西暦ごとの連番。一度付けたら出し直しても変えない
+ * - 番号は年度（4 月始まり）ごとの連番。「26年」は 2026/4〜2027/3。一度付けたら出し直しても変えない
  */
 import { addDays, datesOfMonth } from './date';
 import type { Days, IsoDate, Settings } from './types';
+
+/** 年度（4 月始まり）。2027-03-31 → 2026 */
+export const fiscalYear = (date: IsoDate): number => Number(date.slice(0, 4)) - (date.slice(5, 7) < '04' ? 1 : 0);
 
 export interface LeaveGroup {
   start: IsoDate;
@@ -42,7 +45,7 @@ export const assignLeaveNumbers = (groups: LeaveGroup[], settings: Settings): Se
   const nextLeaveNumber = { ...settings.nextLeaveNumber };
   for (const g of groups) {
     if (leaveNumbers[g.start] !== undefined) continue;
-    const year = g.start.slice(0, 4);
+    const year = String(fiscalYear(g.start));
     const n = nextLeaveNumber[year] ?? 1;
     leaveNumbers[g.start] = n;
     nextLeaveNumber[year] = n + 1;
@@ -51,7 +54,7 @@ export const assignLeaveNumbers = (groups: LeaveGroup[], settings: Settings): Se
 };
 
 const toFullWidth = (s: string) => s.replace(/[0-9]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0));
-const yy = (date: IsoDate) => date.slice(2, 4);
+const yy = (date: IsoDate) => String(fiscalYear(date)).slice(2);
 const no4 = (n: number) => String(n).padStart(4, '0');
 
 /** 休暇届の「NO.」欄（例: 26年山田-0008） */

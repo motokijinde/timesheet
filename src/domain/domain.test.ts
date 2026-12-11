@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sheetDayType } from './calendar';
 import {
-  assignLeaveNumbers, leaveFormNo, leaveGroups, leaveNote, needsPaidLeaveReset, paidLeaveRemaining, timesheetFileName,
+  assignLeaveNumbers, leaveFileName, leaveFormNo, leaveGroups, leaveNote, needsPaidLeaveReset, paidLeaveRemaining, timesheetFileName,
 } from './leave';
 import { resolveEnd, roundEnd, roundStart, workTime } from './rules';
 import { emptySettings, type Days } from './types';
@@ -72,7 +72,7 @@ describe('休暇届', () => {
     ]);
   });
 
-  it('番号は西暦ごとの連番で、付けた番号は変わらない', () => {
+  it('番号は年度ごとの連番で、付けた番号は変わらない', () => {
     const days: Days = { '2026-12-01': paid(), '2026-12-07': paid() };
     const s0 = { ...emptySettings(), nextLeaveNumber: { '2026': 8 } };
     const s1 = assignLeaveNumbers(leaveGroups(days, 2026, 12), s0);
@@ -80,11 +80,18 @@ describe('休暇届', () => {
     // 出し直しても同じ番号
     const s2 = assignLeaveNumbers(leaveGroups(days, 2026, 12), s1);
     expect(s2).toEqual(s1);
+    // 1〜3 月は前の年度の続き、4 月から 1 に戻る
+    const s3 = assignLeaveNumbers(leaveGroups({ '2027-01-12': paid() }, 2027, 1), s2);
+    expect(s3.leaveNumbers['2027-01-12']).toBe(10);
+    const s4 = assignLeaveNumbers(leaveGroups({ '2027-04-12': paid() }, 2027, 4), s3);
+    expect(s4.leaveNumbers['2027-04-12']).toBe(1);
   });
 
   it('番号・備考・ファイル名の書式', () => {
     expect(leaveFormNo('2026-12-01', '山田', 8)).toBe('26年山田-0008');
     expect(leaveNote('2026-11-02', '山田', 7)).toBe('有給休暇：２６年休暇届出（山田）-0007');
+    expect(leaveFormNo('2026-02-18', '山田', 9)).toBe('25年山田-0009');
+    expect(leaveFileName('2027-03-01', '山田', 12)).toBe('２６年休暇届出_山田-0012.xls');
     expect(timesheetFileName(2026, 11, '山田')).toBe('２６１１勤務表山田.xls');
   });
 });
