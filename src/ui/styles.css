@@ -161,3 +161,13 @@ input[type='text'], input[type='time'], input[type='number'], input[type='date']
 
 .section { margin: 18px 0 8px; font-size: 13px; font-weight: bold; color: var(--primary); }
 .note { font-size: 11px; color: var(--muted); }
+
+/* 設定画面のテンプレート */
+.tpl-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.tpl-state { flex: 1; font-size: 12px; color: var(--muted); }
+.tpl-state.yes { color: #2e7d32; font-weight: bold; }
+.tpl-state.no { color: var(--danger); }
+.btn-file {
+  padding: 6px 12px; border-radius: 8px; background: #f1f3f5;
+  font-size: 12px; font-weight: 600; color: var(--primary); cursor: pointer;
+}

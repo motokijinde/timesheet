@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isoDate } from '../domain/date';
 import { fiscalYear, paidLeaveRemaining } from '../domain/leave';
 import { store } from '../data/store';
 import type { TemplateKind } from '../data/protocol';
 import { useAppState } from './App';
 import { Dialog } from './Dialog';
+
+type TemplateState = 'checking' | 'yes' | 'no' | 'unknown';
+const TEMPLATES: [TemplateKind, string][] = [['timesheet', '勤務表'], ['leave', '休暇届']];
+const STATE_LABEL: Record<TemplateState, string> = { checking: '確認中…', yes: '✓ 登録済み', no: '未登録', unknown: '確認できません' };
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { settings, days } = useAppState();
@@ -14,6 +18,17 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [paidDays, setPaidDays] = useState(settings.paidLeave ? String(settings.paidLeave.days) : '');
   const [nextNo, setNextNo] = useState(String(settings.nextLeaveNumber[year] ?? 1));
   const [status, setStatus] = useState('');
+  const [tpl, setTpl] = useState<Record<TemplateKind, TemplateState>>({ timesheet: 'checking', leave: 'checking' });
+
+  // サーバーにテンプレートがあるかを見て、登録済みかどうかを出す
+  useEffect(() => {
+    for (const [kind] of TEMPLATES) {
+      store.getTemplate(kind).then(
+        (bytes) => setTpl((t) => ({ ...t, [kind]: bytes ? 'yes' : 'no' })),
+        () => setTpl((t) => ({ ...t, [kind]: 'unknown' })),
+      );
+    }
+  }, []);
 
   const remaining = paidLeaveRemaining(days, settings, isoDate(new Date()));
 
@@ -33,6 +48,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
     setStatus('アップロード中…');
     try {
       await store.putTemplate(kind, new Uint8Array(await file.arrayBuffer()));
+      setTpl((t) => ({ ...t, [kind]: 'yes' }));
       setStatus(`${kind === 'timesheet' ? '勤務表' : '休暇届'}のテンプレートを登録したよ`);
     } catch {
       setStatus('アップロードできませんでした');
@@ -66,14 +82,17 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="section">Excel のテンプレート（.xls）</div>
-      <div className="form-item">
-        <label className="lbl" htmlFor="tpl-timesheet">勤務表</label>
-        <input id="tpl-timesheet" type="file" accept=".xls" onChange={(e) => void upload('timesheet', e.target.files?.[0])} />
-      </div>
-      <div className="form-item">
-        <label className="lbl" htmlFor="tpl-leave">休暇届</label>
-        <input id="tpl-leave" type="file" accept=".xls" onChange={(e) => void upload('leave', e.target.files?.[0])} />
-      </div>
+      {TEMPLATES.map(([kind, label]) => (
+        <div key={kind} className="form-item tpl-row">
+          <span>{label}</span>
+          <span className={`tpl-state ${tpl[kind]}`}>{STATE_LABEL[tpl[kind]]}</span>
+          {/* ファイル選択の欄は「選択されていません」と出て紛らわしいので、ボタンの見た目にする */}
+          <label className="btn-file">
+            {tpl[kind] === 'yes' ? '差し替える' : '登録する'}
+            <input type="file" accept=".xls" hidden onChange={(e) => { void upload(kind, e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+        </div>
+      ))}
       <p className="note">{status || '前に提出したファイルをそのまま登録すればOK。中身は書き出すときに上書きされるよ'}</p>
 
       <button className="btn-primary" onClick={save}>保存する</button>
